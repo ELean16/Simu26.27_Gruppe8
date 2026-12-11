@@ -1,0 +1,272 @@
+# =============================================================================
+# Gruppe 08 – TCS-Simulation (PyPSA)  ·  zentrale Parameterdatei
+# Jeder Parameter: value, unit, source, accessed (Abrufdatum). "assumption: true"
+# kennzeichnet Annahmen, die die Gruppe bestätigen/korrigieren kann.
+# =============================================================================
+
+meta:
+  year: 2025
+  timezone_model: UTC            # alle Zeitreihen in UTC, Stundenanfang als Index
+  location:
+    name: Köln
+    latitude: {value: 50.94, unit: "°N", source: "Auftrag Gruppe 08 (PROMPT_Claude_Code_TCS_Simulation.md)"}
+    longitude: {value: 6.96, unit: "°E", source: "Auftrag Gruppe 08"}
+  solver: highs
+  # Offene Rückfragen an die Gruppe, bis zur Antwort gelten diese Standardannahmen (Auftrag: "triff die
+  # begründete Standardannahme aus diesem Prompt, dokumentiere sie in config.yaml und mach weiter"):
+  default_assumptions:
+    - "TCS-Kapazität 200 kWh = chemisch gespeicherte Energie (nicht Beladeenergie), analog Brähmer (2025)"
+    - "PV 10 kWp, 30°, Süd; Batterie 10 kWh/5 kW; WP 7,3 kW_th; Speicher 500 l: Startwerte aus dem Auftrag bzw. Brähmer (2025)"
+    - "Haushaltsstrom 3.800 kWh/a (Stromspiegel 2025, 4 Personen EFH) mangels gruppeneigener Vorgabe"
+    - "Kein Renewables.ninja-Token: PV-Validierung nur gegen PVGIS-SARAH-3"
+    - "Git: Ordner ist (noch) kein Repository; ohne Repo-URL wird nichts angelegt oder gepusht"
+
+# -----------------------------------------------------------------------------
+# Photovoltaik
+# -----------------------------------------------------------------------------
+pv:
+  p_nom:
+    value: 10.0
+    unit: kWp
+    source: "Brähmer (2025), BA FH Aachen/DLR, S. 3 Fußnote 2: Referenzhaushalt 10 kWp, 4 Personen"
+    assumption: true
+  tilt:
+    value: 30
+    unit: "°"
+    source: "Brähmer (2025), S. 3 Fußnote 2 (Dachneigung 30°)"
+  azimuth:
+    value: 180
+    unit: "° (Süd = 180, pvlib-Konvention)"
+    source: "Brähmer (2025), S. 3 Fußnote 2 (Südausrichtung)"
+  system_losses:
+    value: 0.14
+    unit: "-"
+    source: "Brähmer (2025), S. 3 Fußnote 2 (Systemverlust 14 %); entspricht PVGIS-Standardwert"
+  gamma_pdc:
+    value: -0.004
+    unit: "1/K"
+    source: "Typischer Temperaturkoeffizient kristalliner Si-Module; pvlib pvwatts_dc Dokumentation (Dobos 2014, NREL/TP-6A20-62641, PVWatts V5: -0.0047 standard / -0.0035 premium -> Mittel ≈ -0.004)"
+    accessed: 2026-12-11
+  bias_correction:
+    years: [2020, 2021, 2022, 2023]
+    test_year: 2023
+    source: "Monatliche Skalierung ERA5-basierter pvlib-Erträge auf PVGIS-SARAH-3 (JRC, https://re.jrc.ec.europa.eu, Abruf 2026-12-11). Hintergrund: ERA5 überschätzt die Globalstrahlung bei Bewölkung (Urraca et al. 2018, Solar Energy 164, 339–354). Out-of-sample-Prüfung: Faktoren aus 2020–2022, Test 2023."
+  inverter_limit:
+    value: 10.0
+    unit: kW
+    source: "Annahme: Wechselrichter = PV-Nennleistung; begrenzt auch die Einspeiseleistung"
+    assumption: true
+
+# -----------------------------------------------------------------------------
+# Haushaltsstrom (ohne Wärmepumpe)
+# -----------------------------------------------------------------------------
+household:
+  annual_demand:
+    value: 3800
+    unit: kWh/a
+    source: "co2online Stromspiegel 2025: 4-Personen-Haushalt im Einfamilienhaus ohne elektrische Warmwasserbereitung (Mittelwert), https://www.stromspiegel.de"
+    accessed: 2026-12-11
+    assumption: true
+  profile:
+    value: H25
+    source: "BDEW (2025): Repräsentative Profile H25 inkl. Dynamisierungsfunktion, https://www.bdew.de/energie/standardlastprofile-strom/"
+    accessed: 2026-12-11
+  holidays_state:
+    value: NW
+    source: "BDEW (2025): Hinweise zu den aktualisierten SLP Strom, S. 3: bundeslandspezifischer Feiertagskalender"
+
+# -----------------------------------------------------------------------------
+# Gebäude / Wärmebedarf (TABULA EFH_J, Ist-Zustand = Variante 001)
+# -----------------------------------------------------------------------------
+building:
+  tabula_code: {value: "DE.N.SFH.10.Gen.ReEx.001 (EFH_J, Baualter 2002–2009)", source: "Präsentation Gruppe 08, Folie 4; Bestätigung Gruppe 11.12.2026"}
+  heated_area:
+    value: 146.5
+    unit: m²
+    source: "IWU (2015): Deutsche Wohngebäudetypologie, 2. Aufl., Anhang C.3, S. 110, Zeile EFH_J 001 (beheizte Wohnfläche)"
+    accessed: 2026-12-11
+  q_heating_need:
+    value: 89.0
+    unit: kWh/(m²a)
+    source: "IWU (2015), Anhang C.3, S. 110: Netto-Heizwärmebedarf EFH_J Ist-Zustand, Standard-Randbedingungen, Referenzklima Deutschland"
+  q_dhw_need:
+    value: 11.0
+    unit: kWh/(m²a)
+    source: "IWU (2015), Anhang C.3, S. 110: Nutzwärme Warmwasser EFH_J"
+  demandlib_shlp_type: {value: EFH, source: "BDEW/BGW Gas-SLP für Einfamilienhäuser (demandlib.bdew.HeatBuilding)"}
+  demandlib_building_class:
+    value: 11
+    unit: "-"
+    source: "demandlib-Doku: building_class 1–11 (Baualtersklassen); 11 = jüngste Klasse, passend zu Baujahr 2002–2009"
+    assumption: true
+  demandlib_wind_class: {value: 0, unit: "-", source: "demandlib-Doku: 0 = nicht windexponierte Lage (städtisch)", assumption: true}
+
+# -----------------------------------------------------------------------------
+# Wärmepumpe (Luft-Wasser)
+# -----------------------------------------------------------------------------
+heat_pump:
+  p_th_nom:
+    value: 7.3
+    unit: kW_th
+    source: "Brähmer (2025), S. 3 Fußnote 3: Viessmann Vitocal 200-S 201.D09, 7,3 kW"
+  rating_point_ambient: {value: 2, unit: "°C", source: "EN 14511 Nennpunkt A2/W35"}
+  rating_point_sink: {value: 35, unit: "°C", source: "EN 14511 Nennpunkt A2/W35"}
+  cop_coefficients:
+    value: [6.08, -0.09, 0.0005]
+    unit: "COP = a + b·ΔT + c·ΔT²"
+    source: "Ruhnau, Hirth, Praktiknjo (2019): Time series of heat demand and heat pump efficiency for energy system modeling, Scientific Data 6:189, Gl. 4 (ASHP), doi:10.1038/s41597-019-0199-y"
+    accessed: 2026-12-11
+  cop_correction_factor: {value: 0.85, unit: "-", source: "Ruhnau et al. (2019), Abschn. Methods: Korrekturfaktor 0,85 nach Feldmessungen (Günther et al.)"}
+  min_delta_t: {value: 15, unit: K, source: "Ruhnau et al. (2019): minimale Temperaturdifferenz 15 K"}
+  heating_curve:
+    value: floor
+    source: "Ruhnau et al. (2019), Gl. 6: Fußbodenheizung T_sink = 30 °C − 0,5·T_amb; Annahme Fußbodenheizung für EFH Baujahr 2002–2009"
+    assumption: true
+  heating_curve_floor: {value: [30.0, -0.5], unit: "T_sink = a + b·T_amb", source: "Ruhnau et al. (2019), Gl. 6"}
+  heating_curve_radiator: {value: [40.0, -1.0], unit: "T_sink = a + b·T_amb", source: "Ruhnau et al. (2019), Gl. 6"}
+  dhw_sink_temperature: {value: 50.0, unit: "°C", source: "Ruhnau et al. (2019): konstante Senkentemperatur Warmwasser 50 °C"}
+  backup_heater_p_nom:
+    value: 9.0
+    unit: kW_el
+    source: "Annahme: elektrischer Heizwasser-Durchlauferhitzer als Back-up (bei Vitocal-200-S-Inneneinheiten integriert, gängige Stufen 3/6/9 kW); nur zur Sicherung der Lösbarkeit, Nutzung wird als KPI ausgewiesen"
+    assumption: true
+  jaz_reference: {value: 3.72, unit: "-", source: "Brähmer (2025), S. 3 Fußnote 3 (Arbeitszahl Referenz-WP 2024) – nur Plausibilitätsvergleich"}
+
+# -----------------------------------------------------------------------------
+# Batteriespeicher
+# -----------------------------------------------------------------------------
+battery:
+  e_nom: {value: 10.0, unit: kWh, source: "Auftrag Gruppe 08 (Startwert)", assumption: true}
+  p_nom: {value: 5.0, unit: kW, source: "Auftrag Gruppe 08 (Startwert)", assumption: true}
+  eta_charge: {value: 0.95, unit: "-", source: "Auftrag Gruppe 08 (Startwert)", assumption: true}
+  eta_discharge: {value: 0.95, unit: "-", source: "Auftrag Gruppe 08 (Startwert)", assumption: true}
+  standing_loss:
+    value: 0.00004
+    unit: 1/h
+    source: "≈ 3 %/Monat Selbstentladung Li-Ionen; Sterner & Stadler (2017): Energiespeicher, 2. Aufl., Springer, Kap. Batteriespeicher (Selbstentladung Li-Ion wenige %/Monat)"
+    assumption: true
+
+# -----------------------------------------------------------------------------
+# Warmwasser-/Pufferspeicher
+# -----------------------------------------------------------------------------
+water_tank:
+  volume: {value: 500, unit: l, source: "Auftrag Gruppe 08 (Startwert)", assumption: true}
+  delta_t: {value: 40, unit: K, source: "Auftrag Gruppe 08 (Startwert)", assumption: true}
+  standing_loss: {value: 0.005, unit: 1/h, source: "Vorlesung V06, PyPSA-Übung 02: Selbstentladung Warmwasserspeicher 0,5 %/h"}
+
+# -----------------------------------------------------------------------------
+# Thermochemischer Speicher (Ca(OH)2/CaO)
+# -----------------------------------------------------------------------------
+tcs:
+  e_nom:
+    value: 200
+    unit: kWh_chem
+    source: "Vorgabe Gruppe 08; interpretiert als chemisch gespeicherte Energie analog Brähmer (2025), Kap. 2/6.1 (Modul 20 kWh chemisch)"
+    assumption: true
+  p_charge_el:
+    value: 20
+    unit: kW_el
+    source: "Vorgabe Gruppe 08 (Heizstab/Heizwendel)"
+  p_discharge_th:
+    value: 10
+    unit: kW_th
+    source: "Vorgabe Gruppe 08"
+  eta_chem:
+    value: 0.42
+    unit: kWh_chem/kWh_el
+    source: "Brähmer (2025), Abb. 3.1: 65,1 / (49,7 + 104,4) kJ/mol = 0,422; Gegenprobe Kap. 6.1: 20 kWh chem. ≙ ca. 47 kWh Beladung (0,43)"
+  eta_chem_real:
+    value: 0.33
+    unit: kWh_chem/kWh_el
+    source: "Brähmer (2025), Tab. 9-4: 70,998 MJ Hydratisierungsenthalpie / 215,070 MJ Beladeenergie ohne Verluste = 0,330"
+  eta_waste_heat:
+    value: 0.55
+    unit: kWh_th/kWh_el
+    source: "Brähmer (2025), Abb. 3.1: (61,2 Kondensation + 23,5 sensible CaO-Wärme) / 154,1 kJ/mol = 0,55; Nutzung über Warmwasserspeicher nach Kap. 4.2"
+  eta_discharge:
+    value: 1.0
+    unit: "-"
+    source: "Vorgabe Gruppe 08: verlustfreie Abgabe der chemisch gespeicherten Energie"
+  standing_loss: {value: 0.0, unit: 1/h, source: "Vorgabe Gruppe 08; Brähmer (2025), Kap. 3.2: chemisch gespeicherte Energie frei von thermischen Verlusten"}
+  heat_sink_penalty:
+    value: 0.00001
+    unit: €/kWh_th
+    source: "Modellierungsparameter (Tie-Breaker): kleine Strafkosten für abgeführte Überschusswärme, verhindert wertlose Beladung"
+
+# -----------------------------------------------------------------------------
+# Preise
+# -----------------------------------------------------------------------------
+prices:
+  fixed_tariff:
+    value: 0.396
+    unit: €/kWh (brutto)
+    source: "BDEW-Strompreisanalyse 10/2025: Durchschnittlicher Haushaltsstrompreis 2025 = 39,6 ct/kWh (3.500 kWh/a, Grundpreis anteilig); konsistent mit BDEW-Strompreisanalyse 10/2026, S. 2 (Vorjahreswerte der Komponenten)"
+    accessed: 2026-12-11
+  feed_in_tariff:
+    value: 0.0794
+    unit: €/kWh
+    source: "BNetzA, Archiv EEG-Vergütungssätze, Datei VergSaetzeFebbisJul25.xlsx: Inbetriebnahme 01.02.–31.07.2025, Gebäude ≤ 10 kW, Teileinspeisung 7,94 ct/kWh"
+    accessed: 2026-12-11
+  feed_in_zero_at_negative_price:
+    value: true
+    source: "§ 51 EEG 2023 i. d. F. Solarspitzengesetz (in Kraft 25.02.2025): keine Vergütung für Zeiträume mit negativem Spotmarktpreis (Neuanlagen)"
+  tie_breaker_feed_in:
+    value: 0.0001
+    unit: €/kWh
+    source: "Modellierungsparameter (0,01 ct/kWh). S0/S1: einziger Einspeisewert -> Zielfunktion ≈ Minimierung des Netzbezugs. S2/S3: Zuschlag auf die reale Vergütung, damit bei 0 ct (negativer Preis) eingespeist statt abgeregelt wird (ungesteuerte Kleinanlage). Kosten-KPIs werden ohne Tie-Breaker ex post berechnet."
+  dynamic:
+    vat: {value: 0.19, unit: "-", source: "§ 12 Abs. 1 UStG"}
+    supplier_markup:
+      value: 0.02
+      unit: €/kWh (netto)
+      source: "Annahme: Arbeitspreisaufschlag eines dynamischen Tarifs (Beschaffung/Vertrieb ohne Börsenpreis), Größenordnung 1–3 ct/kWh am Markt 2025"
+      assumption: true
+    grid_fee:
+      value: 0.0577
+      unit: €/kWh (netto)
+      source: "RheinNetz GmbH: Netznutzungsentgelte Strom ab 01.01.2025, Preisblatt 1, Niederspannung ohne Leistungsmessung, Arbeitspreis 5,77 ct/kWh"
+      accessed: 2026-12-11
+    concession_fee:
+      value: 0.0239
+      unit: €/kWh (netto)
+      source: "RheinNetz GmbH (2025), Preisblatt 15: Konzessionsabgabe Köln (05315000) 2,39 ct/kWh (§ 2 KAV, Gemeinde > 500.000 EW)"
+    offshore_levy: {value: 0.00816, unit: €/kWh, source: "RheinNetz GmbH (2025), Preisblatt 11: Offshore-Netzumlage 2025 0,816 ct/kWh"}
+    special_grid_levy: {value: 0.01558, unit: €/kWh, source: "RheinNetz GmbH (2025), Preisblatt 12: Aufschlag für besondere Netznutzung (§ 19 StromNEV) 2025 1,558 ct/kWh"}
+    chp_levy: {value: 0.00277, unit: €/kWh, source: "RheinNetz GmbH (2025), Preisblatt 13: KWKG-Aufschlag 2025 0,277 ct/kWh"}
+    electricity_tax: {value: 0.0205, unit: €/kWh, source: "§ 3 StromStG: Regelsteuersatz 20,50 €/MWh"}
+  day_ahead:
+    source: "Energy-Charts API (Fraunhofer ISE), /price?bzn=DE-LU; Daten: Bundesnetzagentur | SMARD.de, CC BY 4.0"
+    expected_negative_hours: {value: 573, unit: h, source: "BNetzA Pressemitteilung 05.01.2026 'Daten zum Strommarkt 2025' (SMARD): 573 von 8.760 Stunden negativ"}
+  renewable_share:
+    source: "Energy-Charts API, /public_power?country=de, Reihe 'Renewable share of load' (öffentliche Nettostromerzeugung), CC BY 4.0"
+    high_share_quantile: {value: 0.75, unit: "-", source: "Auftrag Gruppe 08: oberstes Quartil = hoher EE-Anteil"}
+
+# -----------------------------------------------------------------------------
+# Wetterdaten
+# -----------------------------------------------------------------------------
+weather:
+  source: "Open-Meteo Historical Weather API (ERA5, Copernicus/ECMWF), CC BY 4.0, https://open-meteo.com/en/docs/historical-weather-api"
+  model: era5
+  radiation_convention: "Strahlung = Mittel der vorangehenden Stunde → Index auf Stundenanfang verschoben, Sonnenstand zur Stundenmitte"
+
+# -----------------------------------------------------------------------------
+# Szenarien & Sensitivitäten
+# -----------------------------------------------------------------------------
+scenarios:
+  S0:     {tcs: false, tcs_grid_charging: false, tariff: fixed,   objective: grid_import}
+  S1:     {tcs: true,  tcs_grid_charging: false, tariff: fixed,   objective: grid_import}
+  S2:     {tcs: true,  tcs_grid_charging: false, tariff: fixed,   objective: cost}
+  S0-dyn: {tcs: false, tcs_grid_charging: false, tariff: dynamic, objective: cost}
+  S3:     {tcs: true,  tcs_grid_charging: true,  tariff: dynamic, objective: cost}
+  # Hilfsszenario: Referenz für S2 mit gleicher Zielfunktion (Kosten) -> trennt TCS-Effekt vom Zielfunktionswechsel
+  S0-kosten: {tcs: false, tcs_grid_charging: false, tariff: fixed, objective: cost}
+  # Hilfsszenario für Teilfrage 2: wie S3, aber TCS nur aus PV -> isoliert den Effekt der Netzladung
+  S3-PV:  {tcs: true,  tcs_grid_charging: false, tariff: dynamic, objective: cost}
+
+sensitivities:
+  # S1 = Netzbezugsperspektive, S2 = ökonomische PV-Perspektive (Festpreis), S3 = dynamischer Tarif
+  base_scenarios: [S1, S2, S3]
+  eta_chem: [0.33, 0.42]
+  eta_waste_heat: [0.0, 0.55]
+  tcs_e_nom: [100, 200, 400]
+  pv_scale: [0.5, 1.0, 1.5]

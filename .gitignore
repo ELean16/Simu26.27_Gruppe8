@@ -1,0 +1,21 @@
+# Umgebung & Geheimnisse
+.venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Urheberrechtlich geschützte Unterlagen – gehören nicht ins Repo
+Vorlesungen/
+TCS/
+*.pdf
+Simulation Präsi*.pptx
+Simulation Präsi*.pdf
+
+# Reproduzierbare, große Zwischenergebnisse (python main.py erzeugt sie neu)
+results/zeitreihen_*.csv
+
+# Sonstiges
+/Simulation von Energiesystemen
+.DS_Store
+Thumbs.db

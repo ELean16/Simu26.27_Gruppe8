@@ -1,0 +1,4 @@
+﻿hypothese,erwartung,ergebnis,befund
+H1,"Geringerer chemischer Wirkungsgrad (0,33 statt 0,42) verringert die Netzbezugsreduktion des TCS (S1, 200 kWh, mit Abwärme).",bestätigt,"ΔNetzbezug η=0,42: -138 kWh/a; η=0,33: -129 kWh/a"
+H2,Zusätzliche TCS-Kapazität hat abnehmenden Grenznutzen (S1: Netzbezugsreduktion je zusätzlicher kWh Kapazität sinkt von 100→200 zu 200→400 kWh).,verworfen,Grenznutzen 100→200: 0.336 kWh/(a·kWh); 200→400: 0.329 kWh/(a·kWh)
+H3,Im dynamischen Tarif (S3) wird der TCS überproportional in Stunden mit negativem Day-Ahead-Preis beladen (Anteil Beladung > Anteil dieser Stunden am Jahr).,bestätigt,"99.5% der Beladung in 6.6% der Stunden; Netzladung in 3 h, davon 3 h mit negativem Endkundenpreis"
